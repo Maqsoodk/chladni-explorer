@@ -1,238 +1,554 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta name="description" content="Explore Chladni figures: an interactive motion laboratory for sound, nodal patterns, vibrating plates and generative sand simulations."/>
-<meta name="theme-color" content="#101719"/>
-<meta property="og:type" content="website"/>
-<meta property="og:title" content="CHLADNI — Visible Resonance"/>
-<meta property="og:description" content="Discover the geometry of sound. Explore five interactive Chladni figures, change the vibration, and capture the patterns."/>
-<meta name="twitter:card" content="summary_large_image"/>
-<title>Chladni — Visible Resonance | Interactive Motion Laboratory</title>
-<style>
-:root{color-scheme:dark;--bg:#101719;--panel:#182225;--muted:#94a8ae;--ink:#e2e7e3;--gold:#e7c38d;--line:#304044}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% 20%,#1d292b 0%,#0b1113 78%);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}
-.shell{width:min(1400px,calc(100vw - 36px));margin:0 auto;padding:24px 0 26px}
-.header{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:6px 4px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{font-size:24px;letter-spacing:.31em;font-weight:600}.tag{color:var(--muted);font-size:12px;letter-spacing:.13em;text-transform:uppercase}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;padding-top:22px}
-.stage{align-self:start;border:1px solid #36464a;background:#090f11;box-shadow:0 28px 70px #0008;border-radius:10px;overflow:hidden;position:relative;min-width:0}
-.stage canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
-.panel{display:flex;flex-direction:column;gap:20px}
-.group{background:#172124;border:1px solid #304146;border-radius:10px;padding:18px}
-.kicker{font-size:11px;letter-spacing:.20em;color:var(--muted);text-transform:uppercase;margin:0 0 12px}
-.mode{border:1px solid #43585c;display:flex;width:100%;align-items:center;gap:12px;background:transparent;color:var(--ink);text-align:left;border-radius:6px;padding:11px 12px;cursor:pointer;margin:6px 0;font:inherit}
-.mode.active{border-color:var(--gold);background:#e7c38d13}
-.mode .number{font-size:12px;color:var(--gold);width:22px;font-variant-numeric:tabular-nums}
-.mode small{display:block;color:var(--muted);font-size:11px}
-.control{margin:16px 0 5px}.control-head{display:flex;justify-content:space-between;font-size:12px;margin:0 0 10px}
-.value{font-variant-numeric:tabular-nums;color:var(--gold)}
-input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btn{padding:11px 8px;cursor:pointer;border:1px solid #50646a;border-radius:6px;background:#202c30;color:var(--ink);font:inherit;font-size:12px}
-.btn.primary{color:#141a19;background:var(--gold);border-color:var(--gold);font-weight:600}
-.check{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-top:12px}
-.check input{accent-color:var(--gold)}
-.note{font-size:12px;color:var(--muted);line-height:1.55;margin:0}
-.footer{margin-top:19px;color:#7e969c;font-size:12px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-.status{font-size:11px;color:var(--gold);min-height:17px;margin-top:10px}
-@media(max-width:960px){.main{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.group:last-child{grid-column:1/-1}}
-@media(max-width:600px){.shell{width:calc(100vw - 20px);padding-top:10px}.header{padding:4px 8px 14px}.brand{font-size:19px}.panel{display:block}.group{margin-bottom:10px}}
-</style>
-</head>
-<body>
-<div class="shell">
-<header class="header"><div class="brand">C H L A D N I</div><div class="tag">VISIBLE RESONANCE · INTERACTIVE MOTION LABORATORY</div></header>
-<div class="main">
-  <div class="stage"><canvas id="view" width="1280" height="720" aria-label="Animated Chladni plate with drifting grains of sand and emergent symmetrical nodal patterns"></canvas></div>
-  <aside class="panel">
-    <section class="group"><p class="kicker">01 / Select resonance</p><div id="modes"></div></section>
-    <section class="group"><p class="kicker">02 / Experiment</p>
-      <div class="control"><div class="control-head"><label for="excitation">Excitation / agitation</label><span class="value" id="excLabel">25%</span></div><input id="excitation" type="range" min="0" max="100" value="25"/></div>
-      <div class="control"><div class="control-head"><label for="grains">Sand grains</label><span class="value" id="grainLabel">12000</span></div><input id="grains" type="range" min="1000" max="24000" step="1000" value="12000"/></div>
-      <label class="check"><input type="checkbox" id="field"/>Reveal vibration field</label>
-      <label class="check"><input type="checkbox" id="auto"/>Automatically cycle modes</label>
-    </section>
-    <section class="group"><p class="kicker">03 / Capture</p>
-      <div class="btns"><button class="btn primary" id="pause">Pause</button><button class="btn" id="sound">Sound: Off</button><button class="btn" id="snapshot">Save PNG</button><button class="btn" id="record">Record 8 s</button></div>
-      <div class="status" id="status" aria-live="polite">Ready. Choose a mode to excite the plate.</div>
-    </section>
-    <section class="group"><p class="kicker">About the model</p><p class="note">The nodal figures use analytical modes of an ideal 30 cm, 1 mm steel square plate with <b>simply supported</b> boundaries. Sand motion is an illustrative, phenomenological transport simulation with the outer-edge attractor suppressed for visual clarity. Historical Chladni experiments generally use different supports and freer edges. Displayed frequencies are theoretical, not measured.</p></section>
-  </aside>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1518">
+<meta name="description" content="Chladni Spectrum — explore live polyphonic spectral excitation with a real-time modal vibrating plate and simulated sand.">
+<meta property="og:type" content="website"><meta property="og:title" content="CHLADNI SPECTRUM — sound becomes geometry"><meta property="og:description" content="Whistle, hum, play chords or music and explore a physics-inspired resonating plate.">
+<title>Chladni Spectrum · Live polyphonic modal synthesis</title><style>
+:root{color-scheme:dark;--bg:#0d1518;--panel:#192528;--panel2:#223035;--line:#33464a;--text:#e5eae5;--muted:#91a7a9;--gold:#e4bb80;--aqua:#79d6c4}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 48% 0,#213134 0,#0c1316 70%);font:14px/1.46 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);min-height:100vh}
+button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+.shell{width:min(1460px,calc(100vw - 32px));margin:auto;padding:22px 0 24px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px solid #405052;padding:2px 4px 18px;margin-bottom:20px}
+.brand{font-size:24px;font-weight:650;letter-spacing:.28em}.subtitle{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:19px;align-items:start}.theater{min-width:0}
+.stage{border:1px solid #3d5155;border-radius:11px;overflow:hidden;background:#091011;box-shadow:0 24px 72px #0008;position:relative}.stage canvas{width:100%;height:auto;aspect-ratio:16/9;display:block;touch-action:none;cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:#a4b5b5;padding:12px 4px;font-size:12px}
+.legend strong{color:var(--gold);font-weight:500}
+.statline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:5px}.stat{border:1px solid var(--line);border-radius:8px;background:#172125;padding:13px 15px;min-width:0}.stat .caption{color:var(--muted);font-size:10px;letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}.stat .number{font-size:20px;font-variant-numeric:tabular-nums;color:#ebebe7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stat .number.gold{color:var(--gold)}
+aside{display:flex;flex-direction:column;gap:12px}.panel{background:var(--panel);border:1px solid var(--line);padding:17px;border-radius:10px}.panel.live{border-color:#416c65;background:linear-gradient(140deg,#203632,#172527)}
+.kicker{font-size:11px;color:#98afb1;text-transform:uppercase;letter-spacing:.15em;margin:0 0 14px}.small{font-size:11px;color:var(--muted);line-height:1.5}.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{border:1px solid #52676b;background:#263439;color:var(--text);padding:10px 9px;border-radius:7px;font-size:12px}.btn.primary{background:var(--gold);border-color:var(--gold);color:#1b2422;font-weight:700}.btn.aqua{background:var(--aqua);border-color:var(--aqua);color:#10221e;font-weight:700}.btn.active{border-color:var(--aqua);color:var(--aqua)}
+.switches{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 13px}.pill{padding:8px 11px;border-radius:18px;border:1px solid #536669;background:#213032;color:#a3b9ba;font-size:12px}.pill.selected{background:#dbc09417;border-color:var(--gold);color:var(--gold)}
+.hz-display{font-variant-numeric:tabular-nums;font-size:39px;line-height:1.15;font-weight:650;letter-spacing:-.045em;color:#f1ece3}.hz-display small{font-size:14px;color:var(--muted);font-weight:400;letter-spacing:0}.note-row{color:var(--aqua);font-size:12px;min-height:17px;margin:5px 0 12px}
+.level{height:5px;border-radius:10px;background:#35484a;overflow:hidden;margin:12px 0 16px}.level>div{height:100%;width:0%;background:linear-gradient(90deg,#84ad9e,#7eefd0);transition:width .12s}
+.control{margin:15px 0 7px}.control-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;margin:0 0 8px}.value{color:var(--gold);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer}
+.check{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:12px;color:#b4c4c4}.check input{accent-color:var(--gold)}
+.message{min-height:34px;font-size:11px;color:#c8b589;margin-top:11px;line-height:1.5}
+.theory{margin-top:16px;border-top:1px solid #36464a;padding-top:15px;color:#adbbba;font-size:12px;line-height:1.65}.theory strong{color:#e3e1d9}
+footer{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;color:#7e999c;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-top:1px solid #2e4144;margin-top:24px;padding-top:18px}
+a{color:var(--gold)}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.panel:last-child{grid-column:1/-1}}@media(max-width:650px){.shell{width:calc(100vw - 18px);padding-top:9px}.brand{font-size:19px}header{padding-bottom:12px}aside{display:block}.panel{margin-bottom:9px}.statline{grid-template-columns:repeat(2,minmax(0,1fr))}.stat .number{font-size:18px}.legend{padding-top:8px}}
+
+/* Polyphonic spectral controls */
+.spectrum-card{margin-top:16px;border:1px solid #3a5554;background:#142426;border-radius:9px;padding:13px}
+.spectrum-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;color:#97b6af;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.peak-list{display:grid;gap:7px;min-height:34px}.peak{display:grid;grid-template-columns:54px 1fr 69px;gap:9px;align-items:center;font-variant-numeric:tabular-nums;font-size:11px;color:#dbe5dc}.peak .freq{color:#e5c28e;text-align:right}.peak .meter{height:5px;border-radius:12px;overflow:hidden;background:#2d4546}.peak .meter span{display:block;height:100%;background:linear-gradient(90deg,#7dbaad,#e8bd7c);border-radius:12px}
+.peak-empty{color:#8fa9a6;font-size:11px;line-height:1.6}
+select{background:#263638;color:var(--text);border:1px solid #536b68;border-radius:6px;padding:9px 10px;font:inherit;width:100%;cursor:pointer}
+.hidden{display:none!important}.tag{border:1px solid #50716b;border-radius:6px;padding:2px 7px;color:#b5dacb;font-size:10px;white-space:nowrap}
+.model-note{font-size:11px;color:#afc2bb;line-height:1.55;margin-top:11px}
+.mini-readouts{display:flex;justify-content:space-between;gap:6px;margin:6px 0;color:#a7bcb8;font-size:11px}
+@media(max-width:650px){.peak-list{grid-template-columns:1fr}.peak{grid-template-columns:54px 1fr 65px}}
+/* On phones, crop the widescreen cinematic layout to the physical plate.
+   Pointer mapping still uses canvas.getBoundingClientRect(), so dragging works. */
+@media(max-width:650px){
+ .stage{aspect-ratio:1 / 1;overflow:hidden}
+ .stage canvas{position:absolute;max-width:none;width:231.0469%;height:auto;left:-65.5235%;top:-14.6209%;aspect-ratio:16 / 9}
+}
+
+</style></head>
+<body><div class="shell">
+<header><div class="brand">C H L A D N I</div><div class="subtitle">S P E C T R U M &nbsp;·&nbsp; L I V E &nbsp;P O L Y P H O N I C &nbsp;S Y N T H E S I S &nbsp;·&nbsp; V 4</div></header>
+<div class="layout"><main class="theater">
+<div class="stage"><canvas id="view" width="1280" height="720" aria-label="Sound-controlled virtual plate and simulated sand. Drag the point force marker to change how modes are excited."></canvas></div>
+<div class="legend"><span><strong>●</strong> Drag the glowing marker to change where the plate is excited.</span><span id="computeState">Initializing spectral modal engine…</span></div>
+<div class="statline">
+ <div class="stat"><div class="caption">Strongest frequency</div><div class="number gold" id="outHz">440.0 Hz</div></div>
+ <div class="stat"><div class="caption">Spectral peaks</div><div class="number" id="outPeaks">1 active</div></div>
+ <div class="stat"><div class="caption">Dominant mode</div><div class="number" id="outMode">—</div></div>
+ <div class="stat"><div class="caption">Response index</div><div class="number" id="outResponse">—</div></div>
 </div>
-<div class="footer"><span>A STUDY OF EMERGENT GEOMETRY · STANDING WAVES / NODAL LINES / GRANULAR MATTER</span><span>STANDALONE · WORKS OFFLINE IN CHROME</span></div>
+<section class="spectrum-card" aria-label="Excitation spectrum"><div class="spectrum-head"><span>Excitation spectrum</span><span id="peakSource" class="tag">SYNTHETIC</span></div>
+<div id="peakList" class="peak-list"><div class="peak-empty">Calculating frequencies…</div></div>
+<div class="mini-readouts"><span id="spectralHint">Energy-weighted time average</span><span id="frameTiming">100 plate modes</span></div></section>
+</main><aside>
+<section class="panel live" aria-label="Input controls"><p class="kicker">01 / Choose a sound source</p>
+<div class="switches" role="group" aria-label="Drive source">
+ <button id="srcTone" class="pill selected" type="button">Single tone</button><button id="srcChord" class="pill" type="button">Chords</button><button id="srcMic" class="pill" type="button">Microphone</button><button id="srcSweep" class="pill" type="button">Sweep</button>
 </div>
-<script>
-(() => {
-'use strict';
-const W=1280,H=720,S=550,PX=365,PY=82,N=280,pi=Math.PI;
-const modes=[
- {m:1,n:2,s:-1,name:'Diagonal',phrase:'THE FIRST DIVISION'},
- {m:1,n:3,s:1,name:'Circle',phrase:'A HIDDEN SYMMETRY'},
- {m:2,n:3,s:-1,name:'Curvature',phrase:'NODAL GEOMETRY'},
- {m:2,n:4,s:1,name:'Lattice',phrase:'ORDER FROM VIBRATION'},
- {m:3,n:5,s:1,name:'Rosette',phrase:'COMPLEXITY EMERGES'}
-];
-const E=200e9,nu=.30,rho=7850,h=.001,L=.30;
-const D=E*h*h*h/(12*(1-nu*nu));
-const hzFactor=pi/(2*L*L)*Math.sqrt(D/(rho*h));
-const $=s=>document.querySelector(s);
+<div class="hz-display"><span id="freqReadout">440.0</span> <small>Hz</small></div>
+<div class="note-row" id="pitchReadout">A4 · one frequency</div>
+<div class="level"><div id="levelFill"></div></div>
+<div id="chordPanel" class="hidden"><label class="control-head" for="chordPreset">Demonstration chord</label><select id="chordPreset">
+ <option value="major">C major · C4 E4 G4</option><option value="minor">A minor · A3 C4 E4</option><option value="fifth">Perfect fifth · A3 E4</option><option value="harmonics">Harmonic stack · 220 440 660 880</option><option value="cluster">Frequency cluster · 320 333 349 461</option><option value="open">Open fifths · G3 D4 A4 D5</option>
+</select><p class="model-note">These frequencies excite the plate simultaneously. Their time-averaged vibrational energies are combined.</p></div>
+<div class="btns" style="margin-top:13px"><button class="btn aqua" id="micStart" disabled>Start mic</button><button class="btn" id="micStop" disabled>Stop mic</button></div>
+<div class="message" id="micMessage" role="status">Try Chords for an immediate demonstration, or choose Microphone and allow access to analyze sound around you.</div>
+<p class="small">Microphone analysis stays on your device. The site does not transmit or record your audio. Requires HTTPS or localhost.</p></section>
+<section class="panel"><p class="kicker">02 / Control the plate</p>
+<div class="control"><div class="control-head"><label for="freq">Single tone / sweep start</label><span class="value" id="freqLabel">440.0 Hz</span></div><input id="freq" type="range" min="0" max="1000" step="1" value="0"></div>
+<div class="control"><div class="control-head"><label for="quality">Resonance sharpness / Q</label><span class="value" id="qLabel">28</span></div><input id="quality" type="range" min="4" max="90" value="28"></div>
+<div class="control"><div class="control-head"><label for="agitation">Sand agitation</label><span class="value" id="agitationLabel">35%</span></div><input id="agitation" type="range" min="0" max="100" value="35"></div>
+<div class="control"><div class="control-head"><label for="grains">Sand grains</label><span class="value" id="grainsLabel">12,000</span></div><input id="grains" type="range" min="1000" max="24000" step="1000" value="12000"></div>
+<div class="control"><div class="control-head"><label for="sensitivity">Mic spectral range</label><span class="value" id="sensitivityLabel">28 dB</span></div><input id="sensitivity" type="range" min="14" max="38" value="28"></div>
+<label class="check"><input id="showField" type="checkbox"> Reveal composite vibration field</label>
+<label class="check"><input id="toneSound" type="checkbox"> Hear generated tones (headphones advised)</label>
+<label class="check"><input id="showMarker" type="checkbox" checked> Show excitation point marker</label>
+<div class="btns" style="margin-top:15px"><button class="btn" id="resetSand">Scatter sand</button><button class="btn" id="togglePause">Pause sand</button></div>
+</section>
+<section class="panel"><p class="kicker">03 / Capture and understand</p>
+<div class="btns"><button class="btn primary" id="snapshot">Save PNG</button><button class="btn" id="record">Record 8s WebM</button></div>
+<div class="message" id="status" role="status">Each spectral peak drives all 100 plate modes. Distinct frequencies contribute energy rather than being treated as one note.</div>
+<div class="theory"><strong>How is this modeled?</strong> A hypothetical 30 cm square, 1 mm steel plate simply supported on four edges. Up to six detected spectral peaks drive a 10 × 10 bank of damped bending modes. The map shows the estimated time-averaged vibration energy; particles follow a stylized drift toward low-energy areas.<br><br><strong>Limitations:</strong> This is not a calibrated real Chladni experiment. Microphone sound is treated as a virtual point force. FFT frequency resolution and noise affect detected peaks. Separate tones can blur rather than sharpen sand lines.</div>
+<p class="small" style="margin:13px 0 0">Previous film: <a href="./chladni_motion_study.mp4">watch the original motion study</a> (if present in this repo).</p>
+</section></aside></div>
+<footer><span>Audio spectrum → damped plate modes → mean-square motion → sand transport</span><span>Client-side processing · GitHub Pages ready</span></footer>
+</div><script>
+(()=>{'use strict';
+const $=q=>document.querySelector(q);
+const TAU=2*Math.PI,W=1280,H=720,PLATE=554,XP=363,YP=81,G=176;
+const FMIN=60,FMAX=2600,MAXPEAKS=6;
+const sliderFromHz=f=>Math.round(1000*Math.log(Math.max(FMIN,Math.min(FMAX,f))/FMIN)/Math.log(FMAX/FMIN));
+const hzFromSlider=s=>FMIN*Math.pow(FMAX/FMIN,Number(s)/1000);
+const presets={
+ major:[261.63,329.63,392],minor:[220,261.63,329.63],fifth:[220,329.63],
+ harmonics:[220,440,660,880],cluster:[320,333,349,461],open:[196,293.66,440,587.33]
+};
 const canvas=$('#view'),ctx=canvas.getContext('2d',{alpha:false});
-const pCanvas=document.createElement('canvas');pCanvas.width=S;pCanvas.height=S;
-const pc=pCanvas.getContext('2d');
-const modeBox=$('#modes');
-const nModes=modes.length;
-let modeIndex=0,paused=false,showField=false,auto=false,excitation=25,particles=[],mapping=null,fieldCanvas=null,shock=0;
-let audioCtx=null,osc=null,gain=null,recording=false,recorder=null,modeStart=performance.now(),lastTime=0;
-
-function hz(m){return hzFactor*(m.m*m.m+m.n*m.n)}
-function phi(x,y,m){const a=Math.sin(m.m*pi*x)*Math.sin(m.n*pi*y);return a+m.s*Math.sin(m.n*pi*x)*Math.sin(m.m*pi*y)}
-function fillGrains(num){particles=Array.from({length:num},()=>({x:.02+.96*Math.random(),y:.02+.96*Math.random(),vx:0,vy:0,shade:Math.random()}))}
-
-// Jump-flood nearest-nodal-point map: a GPU-style algorithm implemented in
-// small typed arrays. It makes particle lookup effectively O(1) each frame.
-function buildMap(m){
- const size=N*N,field=new Float32Array(size);let max=0;
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  const idx=y*N+x,p=phi(x/(N-1),y/(N-1),m);field[idx]=p;max=Math.max(max,Math.abs(p));
+const shadeCanvas=document.createElement('canvas');shadeCanvas.width=G;shadeCanvas.height=G;
+const shadeCtx=shadeCanvas.getContext('2d',{willReadFrequently:false});
+const state={
+ source:'tone',freq:440,targetFreq:440,level:.45,q:28,agitation:35,sensitivity:28,
+ px:.39,py:.42,showField:false,showMarker:true,paused:false,
+ tones:[{f:440,p:1}],micTones:[],chord:'major',
+ grains:[],flow:null,field:null,response:0,dominant:'—',
+ worker:null,ready:false,busy:false,dirty:true,lastSubmit:0,lastComplete:0,requestSerial:0,
+ micRunning:false,micStream:null,micContext:null,micSource:null,micAnalyser:null,micDb:null,micTime:null,micTimer:0,micLevel:0,
+ soundContext:null,soundGain:null,oscillators:[],playing:false,
+ sweepStart:0,recording:false,recorder:null,recordTimer:null,lastRender:0,lastDisplay:0
+};
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function noteOf(f){if(!(f>0))return '—';const midi=Math.round(69+12*Math.log2(f/440));const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];return names[(midi%12+12)%12]+(Math.floor(midi/12)-1)}
+function say(s){$('#status').textContent=s}
+function scatterGrains(n){state.grains=Array.from({length:n},()=>({x:.057+Math.random()*.886,y:.057+Math.random()*.886,vx:0,vy:0,shade:Math.random()}));$('#grainsLabel').textContent=n.toLocaleString()}
+function equalTones(frequencies){const n=frequencies.length;return frequencies.map(f=>({f,p:1/n}))}
+function chooseTones(){
+ if(state.source==='mic')return state.micTones;
+ if(state.source==='chord')return equalTones(presets[state.chord]);
+ return [{f:state.freq,p:1}];
+}
+function toneDifference(a,b){
+ if(a.length!==b.length)return true;
+ for(let i=0;i<a.length;i++)if(Math.abs(a[i].f-b[i].f)>.04 || Math.abs(a[i].p-b[i].p)>.025)return true;
+ return false;
+}
+function refreshTones(){
+ const tones=chooseTones();if(toneDifference(state.tones,tones)){state.tones=tones.map(t=>({...t}));state.dirty=true;}
+}
+// Browser FFT spectral extraction: local maxima + quadratic sub-bin frequency interpolation.
+// AnalyserNode returns dBFS bins. All qualifying peaks are treated as force components.
+function extractSpectralPeaks(db,sampleRate,fftSize,rms,rangeDb=28){
+ if(rms<.0045)return [];
+ const hzPerBin=sampleRate/fftSize;
+ const start=Math.max(3,Math.ceil(FMIN/hzPerBin)),end=Math.min(db.length-3,Math.floor(FMAX/hzPerBin));
+ let maxDb=-Infinity;
+ for(let i=start;i<=end;i++)if(Number.isFinite(db[i])&&db[i]>maxDb)maxDb=db[i];
+ if(!Number.isFinite(maxDb)||maxDb < -79)return [];
+ const minDb=Math.max(-88,maxDb-rangeDb),candidates=[];
+ for(let i=start;i<=end;i++){
+  const z=db[i];if(!Number.isFinite(z)||z<minDb)continue;
+  if(z<db[i-1]||z<db[i+1]||z<=db[i-2]||z<=db[i+2])continue;
+  const low=db[i-1],high=db[i+1],den=low-2*z+high;
+  const off=Math.abs(den)>1e-6?clamp(.5*(low-high)/den,-.5,.5):0;
+  const f=(i+off)*hzPerBin;if(f<FMIN||f>FMAX)continue;
+  candidates.push({f,db:z,p:Math.pow(10,(z-maxDb)/10)});
  }
- let nx=new Int16Array(size),ny=new Int16Array(size);
- nx.fill(-1);ny.fill(-1);
- const b=Math.ceil(N*.055);
- for(let y=b;y<N-b;y++)for(let x=b;x<N-b;x++){
-  const i=y*N+x;if(Math.abs(field[i])<=max*.018){nx[i]=x;ny[i]=y}
+ candidates.sort((a,b)=>b.db-a.db);
+ const chosen=[];
+ for(const candidate of candidates){
+  if(chosen.some(k=>Math.abs(k.f-candidate.f)<Math.max(13,.022*candidate.f)))continue;
+  chosen.push(candidate);if(chosen.length===MAXPEAKS)break;
  }
- const shifts=[128,64,32,16,8,4,2,1,1];
- for(const shift of shifts){
-  const xn=nx.slice(),yn=ny.slice();
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-   const at=y*N+x;let best=1e20,bx=nx[at],by=ny[at];
-   if(bx>=0)best=(bx-x)**2+(by-y)**2;
-   for(let yy=-1;yy<=1;yy++)for(let xx=-1;xx<=1;xx++){
-    const xx2=x+xx*shift,yy2=y+yy*shift;
-    if((!xx&&!yy)||xx2<0||yy2<0||xx2>=N||yy2>=N)continue;
-    const j=yy2*N+xx2,cx=nx[j],cy=ny[j];if(cx<0)continue;
-    const dist=(cx-x)**2+(cy-y)**2;
-    if(dist<best){best=dist;bx=cx;by=cy;}
+ const sum=chosen.reduce((a,v)=>a+v.p,0)||1;
+ return chosen.map(c=>({f:c.f,p:c.p/sum})).sort((a,b)=>a.f-b.f);
+}
+function smoothedPeaks(previous,incoming){
+ if(!incoming.length)return [];
+ const merged=[];
+ for(const peak of incoming){
+  let old=null,minDiff=Infinity;
+  for(const p of previous){const d=Math.abs(p.f-peak.f);if(d<Math.max(15,p.f*.035)&&d<minDiff){minDiff=d;old=p;}}
+  merged.push(old?{f:old.f*.38+peak.f*.62,p:old.p*.32+peak.p*.68}:peak);
+ }
+ const sum=merged.reduce((a,p)=>a+p.p,0)||1;
+ return merged.map(p=>({f:p.f,p:p.p/sum}));
+}
+// Dedicated background worker: spectral mean-square response of a driven thin plate.
+function modalWorker(){'use strict';
+ const N=176,M=10,PI=Math.PI;
+ const E=200e9,nu=.30,rho=7850,h=.001,L=.30;
+ const D=E*h*h*h/(12*(1-nu*nu));
+ const factor=PI/(2*L*L)*Math.sqrt(D/(rho*h));
+ const sinX=[],sinY=[],modalF=new Float64Array(M*M);
+ for(let n=1;n<=M;n++){
+  const tab=new Float64Array(N);for(let i=0;i<N;i++)tab[i]=Math.sin(n*PI*i/(N-1));
+  sinX.push(tab);sinY.push(tab);
+ }
+ for(let m=1;m<=M;m++)for(let n=1;n<=M;n++)modalF[(m-1)*M+n-1]=factor*(m*m+n*n);
+ const energy=new Float64Array(N*N),modePower=new Float64Array(M*M);
+ const reW=new Float64Array(M*M),imW=new Float64Array(M*M);
+ const reRows=new Float64Array(N*M),imRows=new Float64Array(N*M);
+ const amps=new Float32Array(N*N),hist=new Uint32Array(256),dist=new Float32Array(N*N);
+ let nx=new Int16Array(N*N),ny=new Int16Array(N*N);
+ function offer(i,x,y,j){const sx=nx[j];if(sx<0)return;const sy=ny[j],dx=x-sx,dy=y-sy,d=dx*dx+dy*dy;
+  if(d<dist[i]){dist[i]=d;nx[i]=sx;ny[i]=sy}}
+ function calculate(d){
+  const start=performance.now();const Q=Math.max(4,Math.min(90,Number(d.q)||28));
+  const px=Math.max(.06,Math.min(.94,Number(d.px)||.39));
+  const py=Math.max(.06,Math.min(.94,Number(d.py)||.42));
+  const tones=(d.tones||[]).slice(0,6).filter(t=>Number.isFinite(t.f)&&t.f>=60&&t.f<=2600&&t.p>0);
+  energy.fill(0);modePower.fill(0);
+  let totalPower=0;
+  for(let k=0;k<tones.length;k++){
+   const t=tones[k],f=t.f,weight=t.p;
+   // Complex steady-state modal transfer function. Relative scaling of 40000 is cosmetic.
+   // For distinct harmonic frequencies, long-time averaged squared displacement is
+   // a weighted SUM of |H(f_k,x,y)|^2, without false cross-frequency interference.
+   for(let m=1;m<=M;m++)for(let n=1;n<=M;n++){
+    const idx=(m-1)*M+n-1,fn=modalF[idx],a=fn*fn-f*f,b=fn*f/Q;
+    const coupling=Math.sin(m*PI*px)*Math.sin(n*PI*py),scale=40000*coupling/(a*a+b*b+1e-30);
+    const re=scale*a,im=-scale*b;
+    reW[idx]=re;imW[idx]=im;
+    const power=weight*(re*re+im*im);modePower[idx]+=power;totalPower+=power;
    }
-   xn[at]=bx;yn[at]=by;
+   // Separable transform: O(N^2 M) instead of O(N^2 M^2) for each frequency.
+   for(let y=0;y<N;y++)for(let m=0;m<M;m++){
+    let re=0,im=0;for(let n=0;n<M;n++){const s=sinY[n][y],i=m*M+n;re+=reW[i]*s;im+=imW[i]*s;}
+    reRows[y*M+m]=re;imRows[y*M+m]=im;
+   }
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    let re=0,im=0;const row=y*M;
+    for(let m=0;m<M;m++){const s=sinX[m][x];re+=s*reRows[row+m];im+=s*imRows[row+m]}
+    energy[y*N+x]+=weight*(re*re+im*im);
+   }
   }
-  nx=xn;ny=yn;
+  const field=new Uint8Array(N*N);nx.fill(-1);ny.fill(-1);
+  let max=0,dominant='—',maxMode=0;
+  for(let m=1;m<=M;m++)for(let n=1;n<=M;n++){
+   const w=modePower[(m-1)*M+n-1];if(w>maxMode){maxMode=w;dominant=`(${m}, ${n})`}
+  }
+  if(tones.length){
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const i=y*N+x,amp=Math.sqrt(energy[i]);amps[i]=amp;
+    if(x>11&&x<N-12&&y>11&&y<N-12&&amp>max)max=amp;
+   }
+   max=Math.max(max,1e-12);hist.fill(0);let interior=0;
+   for(let y=12;y<N-12;y++)for(let x=12;x<N-12;x++){
+    const i=y*N+x,b=Math.min(255,Math.floor(255*amps[i]/max));hist[b]++;interior++;
+   }
+   let target=Math.max(1,Math.round(interior*.085)),count=0,bin=0;
+   for(;bin<255;bin++){count+=hist[bin];if(count>=target)break}
+   const threshold=(bin+.3)*max/255;
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const i=y*N+x,v=Math.min(1,amps[i]/max);
+    field[i]=Math.min(255,Math.round(255*Math.pow(v,.65)));
+    if(x>11&&x<N-12&&y>11&&y<N-12&&amps[i]<=threshold){nx[i]=x;ny[i]=y;dist[i]=0}
+    else dist[i]=1e10;
+   }
+   // 4 raster passes approximate an Euclidean nearest quiet-area map.
+   for(let sweep=0;sweep<2;sweep++){
+    for(let y=1;y<N;y++)for(let x=1;x<N-1;x++){
+     const i=y*N+x;offer(i,x,y,i-1);offer(i,x,y,i-N);offer(i,x,y,i-N-1);offer(i,x,y,i-N+1)
+    }
+    for(let y=N-2;y>=0;y--)for(let x=N-2;x>=1;x--){
+     const i=y*N+x;offer(i,x,y,i+1);offer(i,x,y,i+N);offer(i,x,y,i+N-1);offer(i,x,y,i+N+1)
+    }
+   }
+  }
+  const reply={id:d.id,nx,ny,field,response:Math.sqrt(totalPower),dominant,
+    ms:Math.round((performance.now()-start)*10)/10,peaks:tones.length};
+  self.postMessage(reply,[nx.buffer,ny.buffer,field.buffer]);
+  nx=new Int16Array(N*N);ny=new Int16Array(N*N);
  }
- return {nx,ny,field};
+ self.onmessage=e=>{if(e.data?.kind==='calc')calculate(e.data)};
+ self.postMessage({kind:'ready'});
 }
-function buildField(){
- const c=document.createElement('canvas');c.width=N;c.height=N;const g=c.getContext('2d');
- const image=g.createImageData(N,N),data=image.data;let max=1e-7;
- for(let i=0;i<mapping.field.length;i++)max=Math.max(max,Math.abs(mapping.field[i]));
- for(let i=0;i<mapping.field.length;i++){
-  const amp=Math.abs(mapping.field[i])/max;
-  data[i*4]=25+Math.floor(28*amp);data[i*4+1]=68+Math.floor(67*amp);
-  data[i*4+2]=82+Math.floor(86*amp);data[i*4+3]=Math.floor(100*amp);
+function setupWorker(){
+ try{
+  const url=URL.createObjectURL(new Blob([`(${modalWorker.toString()})();`],{type:'text/javascript'}));
+  state.worker=new Worker(url);URL.revokeObjectURL(url);
+  state.worker.onmessage=e=>{
+   const d=e.data;
+   if(d.kind==='ready'){state.ready=true;$('#computeState').textContent='100-mode polyphonic worker ready';state.dirty=true;return}
+   state.busy=false;state.lastComplete=performance.now();state.flow={nx:d.nx,ny:d.ny};state.field=d.field;
+   state.response=d.response;state.dominant=d.dominant;
+   $('#outMode').textContent=d.dominant;
+   $('#outResponse').textContent=d.response<.01?d.response.toExponential(1):d.response.toFixed(2);
+   $('#computeState').textContent=`${d.peaks} peaks × 100 modes · ${d.ms} ms solve`;
+   $('#frameTiming').textContent=`${d.ms} ms solver`;
+   rebuildHeatmap();
+  };
+  state.worker.onerror=e=>{state.busy=false;$('#computeState').textContent='Solver error';say('Solver failure: '+(e.message||'unknown error'))};
+ }catch(err){say('Worker unavailable: '+err.message)}
+}
+function submitField(now){
+ if(!state.ready||state.busy||!state.dirty||now-state.lastSubmit<90)return;
+ state.busy=true;state.dirty=false;state.lastSubmit=now;state.requestSerial++;
+ state.worker.postMessage({kind:'calc',id:state.requestSerial,q:state.q,px:state.px,py:state.py,
+  tones:state.tones.map(t=>({f:t.f,p:t.p}))});
+}
+function rebuildHeatmap(){
+ if(!state.field)return;
+ const image=shadeCtx.createImageData(G,G),a=image.data;
+ for(let i=0;i<state.field.length;i++){
+  const v=state.field[i]/255,j=4*i,alpha=.14+.56*v;
+  a[j]=Math.round(32+38*v);a[j+1]=Math.round(66+77*v);a[j+2]=Math.round(76+100*v);a[j+3]=Math.round(255*alpha);
  }
- g.putImageData(image,0,0);return c;
+ shadeCtx.putImageData(image,0,0);
 }
-function changeMode(index){
- modeIndex=(index+nModes)%nModes;
- mapping=buildMap(modes[modeIndex]);fieldCanvas=buildField();modeStart=performance.now();shock=1;
- for(const p of particles){p.x=Math.min(.98,Math.max(.02,p.x*.20+Math.random()*.80));p.y=Math.min(.98,Math.max(.02,p.y*.20+Math.random()*.80));p.vx=p.vy=0}
- document.querySelectorAll('.mode').forEach((b,i)=>b.classList.toggle('active',i===modeIndex));
- if(osc&&audioCtx){osc.frequency.setTargetAtTime(hz(modes[modeIndex]),audioCtx.currentTime,.08)}
- $('#status').textContent=`Mode ${modeIndex+1} / ${nModes}: ${modes[modeIndex].name}.`;
-}
-function text(str,x,y,size=18,color='#cbd5d5',weight='normal',tracking=0){
- ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui, sans-serif`;
- if(!tracking)ctx.fillText(str,x,y);
- else {let px=x;for(const ch of str){ctx.fillText(ch,px,y);px+=ctx.measureText(ch).width+tracking}}
-}
-function initModes(){
- modes.forEach((m,i)=>{
-  const b=document.createElement('button');b.className='mode';b.innerHTML=`<span class="number">0${i+1}</span><span>${m.name}<small>${hz(m).toFixed(1)} Hz · (${m.m}, ${m.n})</small></span>`;
-  b.onclick=()=>changeMode(i);modeBox.append(b);
- });
-}
-function update(dt){
- const speed=Math.min(2.0,dt/16.67);
- shock*=Math.pow(.88,speed);
- const jitter=(.00005+excitation*.000006)+shock*.004;
- for(let i=0;i<particles.length;i++){
-  const p=particles[i];let x=Math.min(N-1,Math.max(0,Math.floor(p.x*(N-1)))),y=Math.min(N-1,Math.max(0,Math.floor(p.y*(N-1))));
-  const j=y*N+x;
-  const tx=mapping.nx[j]/(N-1),ty=mapping.ny[j]/(N-1);
-  p.vx=p.vx*.65+(tx-p.x)*.05;p.vy=p.vy*.65+(ty-p.y)*.05;
-  p.x=Math.max(.01,Math.min(.99,p.x+(p.vx+(Math.random()-.5)*jitter)*speed));
-  p.y=Math.max(.01,Math.min(.99,p.y+(p.vy+(Math.random()-.5)*jitter)*speed));
+function updateParticles(dt){
+ if(!state.flow||state.paused||state.tones.length===0)return;
+ const scale=clamp(dt/16.667,.2,2),amp=clamp(state.level,0,1);
+ const drift=.0011*(.5+amp*.8),jitter=(.00003+.000005*state.agitation+.00050*amp)*scale;
+ for(const p of state.grains){
+  const ix=clamp(Math.round(p.x*(G-1)),0,G-1),iy=clamp(Math.round(p.y*(G-1)),0,G-1),i=iy*G+ix;
+  const nx=state.flow.nx[i],ny=state.flow.ny[i];if(nx<0)continue;
+  const dx=nx/(G-1)-p.x,dy=ny/(G-1)-p.y,d=Math.hypot(dx,dy);
+  p.vx=p.vx*.78+dx*drift;p.vy=p.vy*.78+dy*drift;
+  const quiet=d<.01?.11:1;
+  p.x=clamp(p.x+(p.vx+(Math.random()-.5)*jitter*quiet)*scale,.055,.945);
+  p.y=clamp(p.y+(p.vy+(Math.random()-.5)*jitter*quiet)*scale,.055,.945);
  }
 }
-function paint(now){
- const mode=modes[modeIndex];ctx.clearRect(0,0,W,H);ctx.fillStyle='#0d1517';ctx.fillRect(0,0,W,H);
- const grad=ctx.createRadialGradient(660,300,80,660,300,870);grad.addColorStop(0,'#1c282a');grad.addColorStop(1,'#0d1214');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- ctx.fillStyle='#080d0d';ctx.fillRect(PX-15,PY-15,S+30,S+30);
- ctx.fillStyle='#526466';ctx.fillRect(PX-5,PY-5,S+10,S+10);
- const plate=ctx.createLinearGradient(PX,PY,PX+S,PY+S);plate.addColorStop(0,'#253236');plate.addColorStop(.6,'#1d292c');plate.addColorStop(1,'#131d21');
- ctx.fillStyle=plate;ctx.fillRect(PX,PY,S,S);
- ctx.strokeStyle='#334146';ctx.lineWidth=.7;
- for(let i=1;i<10;i++){const a=i*S/10;ctx.beginPath();ctx.moveTo(PX+a,PY+5);ctx.lineTo(PX+a,PY+S-5);ctx.moveTo(PX+5,PY+a);ctx.lineTo(PX+S-5,PY+a);ctx.stroke()}
- if(showField&&fieldCanvas)ctx.drawImage(fieldCanvas,PX,PY,S,S);
- ctx.fillStyle='#dfbc83';
- // Grain illumination is deliberately subtle: the geometry is made of grains,
- // not continuous glowing mathematical curves.
- for(let i=0;i<particles.length;i++){
-  const p=particles[i],x=PX+p.x*S,y=PY+p.y*S;
-  ctx.globalAlpha=.57+.38*p.shade;ctx.fillRect(x,y,p.shade>.86?1.7:1.15,p.shade>.86?1.7:1.15);
+function textAt(s,x,y,size=16,color='#b7c8ca',weight='400'){
+ ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui, sans-serif`;ctx.fillText(String(s),x,y)
+}
+function render(now){
+ ctx.fillStyle='#0b1315';ctx.fillRect(0,0,W,H);
+ const bg=ctx.createRadialGradient(640,330,80,640,340,930);bg.addColorStop(0,'#1b292b');bg.addColorStop(1,'#0a1113');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#0a0c0c';ctx.fillRect(XP-14,YP-14,PLATE+28,PLATE+28);
+ ctx.fillStyle='#596c6d';ctx.fillRect(XP-5,YP-5,PLATE+10,PLATE+10);
+ const grad=ctx.createLinearGradient(XP,YP,XP+PLATE,YP+PLATE);grad.addColorStop(0,'#263538');grad.addColorStop(.6,'#1e2c2f');grad.addColorStop(1,'#141e21');ctx.fillStyle=grad;ctx.fillRect(XP,YP,PLATE,PLATE);
+ ctx.lineWidth=.7;ctx.strokeStyle='#3c4b50';for(let i=1;i<10;i++){const a=PLATE*i/10;ctx.beginPath();ctx.moveTo(XP+a,YP+6);ctx.lineTo(XP+a,YP+PLATE-6);ctx.moveTo(XP+6,YP+a);ctx.lineTo(XP+PLATE-6,YP+a);ctx.stroke()}
+ if(state.showField&&state.field)ctx.drawImage(shadeCanvas,XP,YP,PLATE,PLATE);
+ ctx.fillStyle='#e9c187';for(const p of state.grains){ctx.globalAlpha=.47+.53*p.shade;const r=p.shade>.86?1.7:1.1;ctx.fillRect(XP+p.x*PLATE,YP+p.y*PLATE,r,r)}ctx.globalAlpha=1;
+ ctx.strokeStyle='#73888a';ctx.lineWidth=1;ctx.strokeRect(XP+.5,YP+.5,PLATE-1,PLATE-1);
+ if(state.showMarker){const x=XP+PLATE*state.px,y=YP+PLATE*state.py;ctx.beginPath();ctx.arc(x,y,9,0,TAU);ctx.strokeStyle='#87f2d6';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(x-19,y);ctx.lineTo(x-12,y);ctx.moveTo(x+12,y);ctx.lineTo(x+19,y);ctx.moveTo(x,y-19);ctx.lineTo(x,y-12);ctx.moveTo(x,y+12);ctx.lineTo(x,y+19);ctx.stroke()}
+ textAt('C H L A D N I',46,74,24,'#ecf0ec','700');ctx.strokeStyle='#52696c';ctx.beginPath();ctx.moveTo(47,100);ctx.lineTo(304,100);ctx.stroke();
+ textAt('SOUND',47,159,41,'#ebeeeb','700');textAt('→ FORM',47,205,38,'#e8c08a','650');
+ textAt('Polyphonic',47,247,16);textAt('modal synthesis',47,270,16);
+ textAt('UP TO SIX',47,387,16,'#a3b9b9');textAt('SIMULTANEOUS',47,414,16,'#d8bd8f');
+ textAt('FREQUENCIES',47,442,16,'#d8bd8f');textAt('100 MODES',47,508,20,'#e6e9e4','650');textAt('ONE VIBRATING PLATE',47,536,13);
+ ctx.strokeStyle='#51696b';ctx.beginPath();ctx.moveTo(995,101);ctx.lineTo(1234,101);ctx.stroke();
+ const input=state.source==='mic'?'MICROPHONE':state.source==='chord'?'MULTITONE CHORD':state.source==='sweep'?'FREQUENCY SWEEP':'PURE TONE';
+ textAt(input,995,80,14,'#98b0b3');textAt('STRONGEST PEAK',995,152,15);
+ const strongest=state.tones.slice().sort((a,b)=>b.p-a.p)[0];
+ textAt(strongest?strongest.f.toFixed(1):'—',995,199,38,'#edc68e','650');textAt(strongest?'Hz':'',1177,199,16);
+ textAt(strongest?noteOf(strongest.f):'silence',996,233,16,'#87e2cb');
+ textAt('SPECTRAL COMPONENTS',995,294,13,'#97abae');
+ const dominant=state.tones.slice().sort((a,b)=>b.p-a.p).slice(0,4);
+ for(let i=0;i<dominant.length;i++){
+  const t=dominant[i],y=323+34*i;textAt(`${i+1}  ${Math.round(t.f)} Hz`,996,y,14,'#e5d1af');
+  ctx.fillStyle='#344b4d';ctx.fillRect(1123,y-12,103,7);ctx.fillStyle='#80cdbb';ctx.fillRect(1123,y-12,103*Math.sqrt(t.p),7);
  }
- ctx.globalAlpha=1;ctx.strokeStyle='#758d8f';ctx.lineWidth=1;ctx.strokeRect(PX+.5,PY+.5,S-1,S-1);
- text('C H L A D N I',47,79,25,'#e1e4df','600',1.2);
- ctx.strokeStyle='#53666a';ctx.beginPath();ctx.moveTo(47,103);ctx.lineTo(297,103);ctx.stroke();
- text('VISIBLE',47,160,38,'#e7e8e5','600');text('RESONANCE',47,201,35,'#e7e8e5','600');
- text('An experiment in',48,241,15,'#99b0b4');text('emergent geometry.',48,260,15,'#99b0b4');
- text('VIBRATION',47,397,16,'#95acb0');text('+  GRANULAR MATTER',47,430,16,'#e2c391');text('=  VISIBLE STRUCTURE',47,460,16,'#e2c391');
- text('MODAL STUDY / 01',1000,84,14,'#a7bcbd');ctx.beginPath();ctx.moveTo(1000,105);ctx.lineTo(1230,105);ctx.stroke();
- text('RESONANT MODE',1000,155,16,'#a3b9bb');text(`${String(modeIndex+1).padStart(2,'0')} / 05`,1000,198,37,'#f2f0e9','600');
- text(mode.name.toUpperCase(),1000,236,21,'#d9dfdb');text(hz(mode).toFixed(1)+' Hz',1000,326,37,'#e7c38d','600');
- text('THEORETICAL',1001,351,13,'#91a4aa');text(`MODE   (${mode.m}, ${mode.n})`,1000,388,17,'#afc1c1');
- text('SYMMETRY   '+(mode.s>0?'+':'-'),1000,414,14,'#7fa0a4');
- ctx.strokeStyle='#9bb7b9';ctx.lineWidth=1;ctx.beginPath();
- for(let x=1002;x<=1230;x+=2){let xx=(x-1002)/228,env=Math.pow(Math.sin(Math.PI*xx),.65);let yy=450+Math.sin(xx*2*Math.PI*(2+mode.m+mode.n)*.55-now*.002)*9*env;
-  if(x===1002)ctx.moveTo(x,yy);else ctx.lineTo(x,yy)}ctx.stroke();
- text(mode.phrase,1000,498,14,'#a9c0c0');text('SIMULATED PLATE',1000,559,14,'#8da9ac');
- text('30 cm STEEL  /  1 mm',1000,586,16,'#c6d3d0');text('IDEALIZED BOUNDARY',1000,606,12,'#86a1a5');text('SIMPLY SUPPORTED',1000,624,12,'#86a1a5');
- ctx.strokeStyle='#4d6367';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(47,669);ctx.lineTo(1230,669);ctx.stroke();
- text('CHLADNI / SOUND MADE VISIBLE',47,698,12,'#93a9ae');text('MODEL-BASED STUDY · NOT A RECORDED EXPERIMENT',830,698,11,'#779095');
+ if(!dominant.length)textAt('Awaiting input…',995,335,14);
+ textAt('DAMPING / Q '+state.q,995,501,15,'#b5c3c2');
+ textAt('STEEL PLATE MODEL',995,562,13);textAt('30 cm × 30 cm · 1 mm',995,590,15,'#e7e8e3');textAt('SIMPLY SUPPORTED',995,618,12);
+ ctx.beginPath();ctx.moveTo(47,663);ctx.lineTo(1231,663);ctx.strokeStyle='#496064';ctx.stroke();
+ textAt('CHLADNI SPECTRUM   /   SOUND MADE VISIBLE',47,692,11,'#94aaad');
+ textAt('MODAL ENERGY + ILLUSTRATIVE SAND TRANSPORT',844,692,10,'#849da0');
 }
-function frame(now){const dt=lastTime?Math.min(50,now-lastTime):16.7;lastTime=now;
- if(auto&&now-modeStart>5500)changeMode(modeIndex+1);
- if(!paused)update(dt);
- paint(now);requestAnimationFrame(frame);
+function peakCards(){
+ const list=$('#peakList');list.replaceChildren();
+ const peaks=state.tones.slice().sort((a,b)=>b.p-a.p);
+ if(!peaks.length){const div=document.createElement('div');div.className='peak-empty';div.textContent='No confident spectral peaks. Try a whistle, held note, or chord close to the microphone.';list.appendChild(div)}
+ else for(const p of peaks){
+  const row=document.createElement('div');row.className='peak';
+  const label=document.createElement('span');label.textContent=noteOf(p.f);
+  const meter=document.createElement('div');meter.className='meter';const fill=document.createElement('span');fill.style.width=(100*Math.sqrt(p.p)).toFixed(1)+'%';meter.appendChild(fill);
+  const val=document.createElement('span');val.className='freq';val.textContent=p.f.toFixed(1)+' Hz';
+  row.append(label,meter,val);list.appendChild(row);
+ }
+ const src=$('#peakSource');src.textContent=state.source==='mic'?'LIVE FFT':'SYNTHETIC';
+ $('#spectralHint').textContent=state.source==='mic'?`Top ${MAXPEAKS} peaks · ±${state.sensitivity} dB relative window`:'Frequency energy weights · not musical note snapping';
+ $('#outPeaks').textContent=`${state.tones.length} active`;
 }
-function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
-$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Resume':'Pause';$('#status').textContent=paused?'Simulation paused.':'Simulation running.'};
-$('#sound').onclick=async()=>{
- if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();osc=audioCtx.createOscillator();gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=hz(modes[modeIndex]);gain.gain.value=.035;osc.connect(gain);gain.connect(audioCtx.destination);osc.start();$('#sound').textContent='Sound: On';}
- else if(audioCtx.state==='running'){await audioCtx.suspend();$('#sound').textContent='Sound: Off'}
- else{await audioCtx.resume();$('#sound').textContent='Sound: On'};
-};
-$('#snapshot').onclick=()=>canvas.toBlob(b=>downloadBlob(b,`chladni-mode-${modeIndex+1}.png`),'image/png');
-$('#field').onchange=e=>showField=e.target.checked;
-$('#auto').onchange=e=>{auto=e.target.checked;modeStart=performance.now()};
-$('#excitation').oninput=e=>{excitation=+e.target.value;$('#excLabel').textContent=excitation+'%'};
-$('#grains').oninput=e=>{fillGrains(+e.target.value);$('#grainLabel').textContent=particles.length.toLocaleString()};
+function refreshReadouts(now){
+ if(now-state.lastDisplay<100)return;state.lastDisplay=now;
+ const strongest=state.tones.slice().sort((a,b)=>b.p-a.p)[0];
+ $('#freqReadout').textContent=strongest?strongest.f.toFixed(1):'—';
+ $('#outHz').textContent=strongest?strongest.f.toFixed(1)+' Hz':'Silence';
+ $('#pitchReadout').textContent=state.source==='mic'?(strongest?`${noteOf(strongest.f)} · ${state.tones.length} spectral peaks`:'Listening for sound…'):
+   state.source==='chord'?`${$('#chordPreset').selectedOptions[0].textContent} · ${state.tones.length} tones`:
+   `${noteOf(state.freq)} · continuously driven`;
+ $('#levelFill').style.width=Math.round(clamp(state.level,0,1)*100)+'%';
+ if(state.source==='tone')$('#freqLabel').textContent=state.targetFreq.toFixed(1)+' Hz';
+ peakCards();
+}
+function animationFrame(now){
+ const dt=clamp(state.lastRender?now-state.lastRender:16.667,1,55);state.lastRender=now;
+ if(state.source==='sweep'){
+  // Smooth 14-second log sweep, no discrete mode switching.
+  const u=((now-state.sweepStart)/1000%14)/14;state.targetFreq=FMIN*Math.pow(FMAX/FMIN,u);
+  state.level=.55;
+ }
+ if(state.source==='tone'||state.source==='sweep'){
+  const step=1-Math.exp(-dt/80);state.freq+=step*(state.targetFreq-state.freq);
+ }
+ refreshTones();
+ // Keep the optional audible pure tone synchronized with the same continuous input.
+ if(state.playing&&state.soundContext&&state.oscillators.length===1&&state.source!=='chord'){
+  state.oscillators[0].frequency.setTargetAtTime(state.freq,state.soundContext.currentTime,.025);
+ }
+ submitField(now);updateParticles(dt);render(now);refreshReadouts(now);
+ requestAnimationFrame(animationFrame);
+}
+function updateControls(){
+ for(const source of ['Tone','Chord','Mic','Sweep'])$('#src'+source).classList.toggle('selected',state.source===source.toLowerCase());
+ $('#freq').disabled=state.source!=='tone';
+ $('#chordPanel').classList.toggle('hidden',state.source!=='chord');
+ $('#micStart').disabled=state.source!=='mic'||state.micRunning;
+ $('#micStop').disabled=!state.micRunning;
+ $('#toneSound').disabled=state.source==='mic';
+}
+function setSource(src){
+ if(src===state.source)return;
+ if(src!=='mic')stopMic();
+ if(src==='mic'){stopGeneratedSound();$('#toneSound').checked=false;}
+ state.source=src;if(src==='sweep')state.sweepStart=performance.now();
+ if(src==='chord')state.level=.58;
+ if(src==='tone')state.level=.45;
+ if(src==='mic'){
+  state.micTones=[];state.level=0;
+  $('#micMessage').textContent='Select Start mic, allow access, and play a chord or sing. We extract up to six spectral peaks.';
+ }
+ if(src==='chord')say('A chord drives the same plate through multiple frequencies simultaneously. Select another chord to change the composite energy field.');
+ if(src==='tone')say('A single tone reveals relatively sharp modes. Slide frequency to move continuously through resonances.');
+ if(src==='sweep')say('Continuous pure-tone sweep from 60 Hz to 2,600 Hz over 14 seconds.');
+ refreshTones();state.dirty=true;updateControls();
+ if($('#toneSound').checked)syncGeneratedSound();
+}
+$('#srcTone').onclick=()=>setSource('tone');$('#srcChord').onclick=()=>setSource('chord');
+$('#srcMic').onclick=()=>setSource('mic');$('#srcSweep').onclick=()=>setSource('sweep');
+$('#chordPreset').addEventListener('change',e=>{state.chord=e.target.value;refreshTones();state.dirty=true;if($('#toneSound').checked)syncGeneratedSound()});
+$('#freq').value=sliderFromHz(state.freq);
+$('#freq').addEventListener('input',e=>{state.targetFreq=hzFromSlider(e.target.value);$('#freqLabel').textContent=state.targetFreq.toFixed(1)+' Hz'});
+$('#quality').addEventListener('input',e=>{state.q=Number(e.target.value);$('#qLabel').textContent=state.q;state.dirty=true});
+$('#agitation').addEventListener('input',e=>{state.agitation=Number(e.target.value);$('#agitationLabel').textContent=state.agitation+'%'});
+$('#sensitivity').addEventListener('input',e=>{state.sensitivity=Number(e.target.value);$('#sensitivityLabel').textContent=state.sensitivity+' dB'});
+$('#grains').addEventListener('change',e=>scatterGrains(Number(e.target.value)));
+$('#showField').addEventListener('change',e=>state.showField=e.target.checked);
+$('#showMarker').addEventListener('change',e=>state.showMarker=e.target.checked);
+$('#resetSand').onclick=()=>{scatterGrains(state.grains.length);say('Sand scattered. The current spectral field will reorganize the grains.')};
+$('#togglePause').onclick=()=>{state.paused=!state.paused;$('#togglePause').textContent=state.paused?'Resume sand':'Pause sand'};
+let dragging=false;
+function pointOnPlate(e){
+ const r=canvas.getBoundingClientRect(),cx=(e.clientX-r.left)*W/r.width,cy=(e.clientY-r.top)*H/r.height;
+ if(cx<XP||cx>XP+PLATE||cy<YP||cy>YP+PLATE)return null;
+ return {px:clamp((cx-XP)/PLATE,.061,.939),py:clamp((cy-YP)/PLATE,.061,.939)};
+}
+canvas.addEventListener('pointerdown',e=>{const pt=pointOnPlate(e);if(!pt)return;dragging=true;canvas.setPointerCapture(e.pointerId);state.px=pt.px;state.py=pt.py;state.dirty=true});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const pt=pointOnPlate(e);if(pt){state.px=pt.px;state.py=pt.py;state.dirty=true}});
+canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+// Optional audio monitor. Never route microphone input to speakers to avoid feedback.
+async function ensureSound(){
+ if(!state.soundContext){
+  state.soundContext=new (window.AudioContext||window.webkitAudioContext)();
+  state.soundGain=state.soundContext.createGain();state.soundGain.gain.value=0;
+  state.soundGain.connect(state.soundContext.destination);
+ }
+ await state.soundContext.resume();
+}
+function stopVoices(){
+ for(const osc of state.oscillators){try{osc.stop()}catch(e){}try{osc.disconnect()}catch(e){}}
+ state.oscillators=[];
+}
+async function syncGeneratedSound(){
+ if(state.source==='mic'||!$('#toneSound').checked)return;
+ try{
+  await ensureSound();stopVoices();
+  const frequencies=state.source==='chord'?presets[state.chord]:[state.freq];
+  for(const f of frequencies){const osc=state.soundContext.createOscillator();osc.type='sine';osc.frequency.value=f;osc.connect(state.soundGain);osc.start();state.oscillators.push(osc)}
+  state.soundGain.gain.setTargetAtTime(.045/Math.max(1,frequencies.length),state.soundContext.currentTime,.035);
+  state.playing=true;
+ }catch(err){$('#toneSound').checked=false;say('Could not play synthesized audio: '+err.message)}
+}
+function stopGeneratedSound(){
+ if(state.soundGain&&state.soundContext){state.soundGain.gain.setTargetAtTime(0,state.soundContext.currentTime,.01)}
+ // Stop nodes only after their gain is silent to avoid speaker clicks.
+ const old=state.oscillators;state.oscillators=[];
+ if(old.length)setTimeout(()=>{for(const osc of old){try{osc.stop()}catch(e){}try{osc.disconnect()}catch(e){}}},100);
+ state.playing=false;
+}
+$('#toneSound').addEventListener('change',e=>e.target.checked?syncGeneratedSound():stopGeneratedSound());
+// Discrete FFT peaks from a real microphone, updated approximately 10 times per second.
+function audioFrame(now){
+ if(!state.micRunning)return;
+ requestAnimationFrame(audioFrame);
+ if(now-state.micTimer<100)return;state.micTimer=now;
+ state.micAnalyser.getFloatTimeDomainData(state.micTime);
+ let energy=0,mean=0;for(let i=0;i<state.micTime.length;i++)mean+=state.micTime[i];mean/=state.micTime.length;
+ for(let i=0;i<state.micTime.length;i++){const d=state.micTime[i]-mean;energy+=d*d}
+ const rms=Math.sqrt(energy/state.micTime.length);
+ state.micAnalyser.getFloatFrequencyData(state.micDb);
+ const detected=extractSpectralPeaks(state.micDb,state.micContext.sampleRate,state.micAnalyser.fftSize,rms,state.sensitivity);
+ state.micTones=smoothedPeaks(state.micTones,detected);
+ const targetLevel=clamp(rms*20,0,1);state.micLevel=state.micLevel*.5+targetLevel*.5;state.level=state.micLevel;
+ if(state.micTones.length){
+  $('#micMessage').textContent=`Analyzing locally: ${state.micTones.length} peaks · ${(rms*100).toFixed(1)}% RMS · ${Math.round(state.micContext.sampleRate/state.micAnalyser.fftSize*10)/10} Hz/bin`;
+ }else $('#micMessage').textContent='Listening… No confident peaks. Try a sustained whistle, sung note, or instrument chord.';
+ refreshTones();
+}
+async function startMic(){
+ if(state.source!=='mic')setSource('mic');if(state.micRunning)return;
+ if(!navigator.mediaDevices?.getUserMedia){$('#micMessage').textContent='Microphone unavailable: use HTTPS / localhost and a supported browser.';return}
+ $('#micStart').disabled=true;$('#micMessage').textContent='Requesting microphone permission…';
+ let stream=null,context=null;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+  context=new (window.AudioContext||window.webkitAudioContext)();await context.resume();
+  const source=context.createMediaStreamSource(stream),analyser=context.createAnalyser();
+  analyser.fftSize=8192;analyser.smoothingTimeConstant=.50;analyser.minDecibels=-100;analyser.maxDecibels=-15;
+  source.connect(analyser); // Audio is NOT routed to output, and is never sent to a server.
+  state.micContext=context;state.micStream=stream;state.micSource=source;
+  state.micAnalyser=analyser;state.micDb=new Float32Array(analyser.frequencyBinCount);state.micTime=new Float32Array(analyser.fftSize);
+  state.micRunning=true;state.micTimer=0;state.micTones=[];state.dirty=true;
+  $('#micMessage').textContent='Microphone active. Play a chord or whistle; detected peaks appear beneath the plate.';
+  updateControls();requestAnimationFrame(audioFrame);
+ }catch(err){
+  stream?.getTracks().forEach(t=>t.stop());if(context)await context.close().catch(()=>{});
+  $('#micMessage').textContent=err.name==='NotAllowedError'?'Permission denied. Enable the microphone for this website and retry.':err.name==='NotFoundError'?'No microphone device found.':`Microphone unavailable: ${err.message}`;
+  updateControls();
+ }
+}
+function stopMic(){
+ state.micRunning=false;
+ state.micSource?.disconnect();state.micStream?.getTracks().forEach(t=>t.stop());state.micContext?.close().catch(()=>{});
+ state.micStream=null;state.micContext=null;state.micSource=null;state.micAnalyser=null;state.micDb=null;state.micTime=null;
+ state.micTones=[];state.micLevel=0;state.level=0;
+ if(state.source==='mic'){refreshTones();state.dirty=true;$('#micMessage').textContent='Microphone stopped and track released.'}
+ updateControls();
+}
+$('#micStart').onclick=startMic;$('#micStop').onclick=stopMic;
+function saveBlob(blob,name){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)
+}
+$('#snapshot').onclick=()=>canvas.toBlob(blob=>{if(blob)saveBlob(blob,'chladni-spectrum.png')},'image/png');
 $('#record').onclick=()=>{
- if(recording){recorder?.stop();return}
- if(typeof MediaRecorder==='undefined'||!canvas.captureStream){$('#status').textContent='Recording is not supported by this browser.';return}
- const stream=canvas.captureStream(30);
- const format=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
- if(!format){$('#status').textContent='WebM recording is unavailable here.';return}
- const chunks=[];recorder=new MediaRecorder(stream,{mimeType:format,videoBitsPerSecond:6500000});
- recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
- recorder.onstop=()=>{downloadBlob(new Blob(chunks,{type:format}),'chladni-live-capture.webm');stream.getTracks().forEach(t=>t.stop());recording=false;$('#record').textContent='Record 8 s';$('#status').textContent='Video captured (silent WebM).'};
- recorder.start();recording=true;$('#record').textContent='Stop recording';$('#status').textContent='Recording 8 seconds of canvas motion…';
- setTimeout(()=>{if(recording&&recorder.state==='recording')recorder.stop()},8000);
+ if(state.recording){if(state.recorder?.state==='recording')state.recorder.stop();return}
+ if(!window.MediaRecorder||!canvas.captureStream){say('Canvas recording is not available in this browser.');return}
+ const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(s=>MediaRecorder.isTypeSupported(s));
+ if(!mime){say('WebM video capture not supported. Try Chrome or Firefox.');return}
+ const stream=canvas.captureStream(30),chunks=[];
+ try{
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000});state.recorder=rec;
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{
+   clearTimeout(state.recordTimer);stream.getTracks().forEach(t=>t.stop());state.recording=false;
+   $('#record').textContent='Record 8s WebM';
+   if(chunks.length)saveBlob(new Blob(chunks,{type:mime}),'chladni-spectrum.webm');
+   say('Saved a silent WebM animation. Microphone audio is never included.');
+  };
+  rec.start();state.recording=true;$('#record').textContent='Stop recording';say('Recording visual animation for up to eight seconds…');
+  state.recordTimer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},8000);
+ }catch(err){stream.getTracks().forEach(t=>t.stop());say('Recorder error: '+err.message)}
 };
-initModes();fillGrains(12000);changeMode(0);requestAnimationFrame(frame);
+// Diagnostic read-only snapshots for local QA and accessibility testing.
+window.__chladniDebug={
+ getState:()=>({source:state.source,tones:state.tones.map(t=>({...t})),response:state.response,dominant:state.dominant,ready:state.ready,busy:state.busy,px:state.px,py:state.py,micRunning:state.micRunning}),
+ extractPeaks:(db,sr,fft,rms,range)=>extractSpectralPeaks(db,sr,fft,rms,range)
+};
+window.addEventListener('pagehide',()=>{stopMic();stopGeneratedSound();state.worker?.terminate();state.soundContext?.close().catch(()=>{})});
+scatterGrains(12000);setupWorker();updateControls();refreshTones();requestAnimationFrame(animationFrame);
 })();
-</script>
-</body>
-</html>
+</script></body></html>
